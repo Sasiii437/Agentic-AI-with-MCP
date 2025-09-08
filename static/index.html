@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Multi-Agent Chatbot</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        #chatbox { width: 100%; height: 400px; border: 1px solid #ccc; padding: 10px; overflow-y: scroll; }
+        #userInput { width: 80%; padding: 10px; }
+        #sendBtn { padding: 10px; }
+        .user-msg { color: blue; margin: 5px 0; }
+        .bot-msg { color: green; margin: 5px 0; }
+
+        .bordered-box {
+            border: 2px solid #007acc; /* You can change the color */
+            padding: 10px;
+            margin: 10px 0;
+            width: fit-content;
+            border-radius: 6px; /* Optional: rounded corners */
+            background-color: #f9f9f9; /* Optional: subtle background */
+        }
+        /* Spinner styles */
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid #ccc;
+            border-top: 3px solid #333;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 5px 0;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <center>
+        <h2>Multi-Agentic AI </h2>
+        <h4>This is a multi-agentic system, which routes to the best agent based on the user query. The architecture is as follows:</h4>
+        <!-- Make sure graph.png exists in the same folder or correct path -->
+        <img src="/static/graph.png" alt="Multi Agent AI design" height="300px" width="300px"/>
+        <p>If the user query is ambiguous, supervisor routes to "enhancer". It refines the query and sends it back. Supervisor then decides: 
+        - If tools (web search or current date time) required → "agentTools"  
+        - If normal reasoning → "agent".  
+        Finally, validator checks everything before finishing or re-routing.</p>
+    </center>
+
+    <div id="chatbox"></div>
+    <input type="text" id="userInput" placeholder="Type your message..." />
+    <button id="sendBtn">Send</button>
+
+    <script>
+        const chatbox = document.getElementById("chatbox");
+        const inputBox = document.getElementById("userInput");
+        const sendBtn = document.getElementById("sendBtn");
+
+        function appendMessage(sender, text) {
+            const div = document.createElement("div");
+            div.className = sender === "user" ? "user-msg" : "bot-msg";
+            div.textContent = text;
+            chatbox.appendChild(div);
+            chatbox.scrollTop = chatbox.scrollHeight;
+            return div;
+        }
+
+        async function sendMessage() {
+            const user_input = inputBox.value.trim();
+            if (!user_input) {
+                alert("Please type something in the input box.");
+                return;
+            }
+
+            appendMessage("user", user_input);
+            inputBox.value = "";
+
+            // Create spinner inside chatbox
+            const spinner = document.createElement("div");
+            spinner.className = "spinner";
+            chatbox.appendChild(spinner);
+            chatbox.scrollTop = chatbox.scrollHeight;
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ user_input })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value);
+                    if (chunk.trim()) {
+                        const line = document.createElement("div");
+                        line.className = "bot-msg";
+                        line.textContent = chunk.trim();
+                        chatbox.appendChild(line);
+                        chatbox.scrollTop = chatbox.scrollHeight;
+                    }
+                }
+            } catch (err) {
+                const errLine = document.createElement("div");
+                errLine.className = "bot-msg";
+                errLine.textContent = "⚠️ Error fetching response.";
+                chatbox.appendChild(errLine);
+            } finally {
+                // Remove spinner after all chunks are processed
+                if (spinner.parentNode) spinner.remove();
+            }
+        }
+
+        sendBtn.addEventListener("click", sendMessage);
+        inputBox.addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
+    </script>
+    <div class="bordered-box"><a href="https://github.com/Sasiii437/Agentic-AI-with-MCP" target="_blank"> Source Code</a></div>
+</body>
+</html>
+
+
+
+
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Multi-Agent Chatbot</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        #chatbox { width: 100%; height: 400px; border: 1px solid #ccc; padding: 10px; overflow-y: scroll; }
+        #userInput { width: 80%; padding: 10px; }
+        #sendBtn { padding: 10px; }
+        .user-msg { color: blue; margin: 5px 0; }
+        .bot-msg { color: green; margin: 5px 0; }
+
+        /* Spinner styles */
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid #ccc;
+            border-top: 3px solid #333;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <center>
+        <h2>Multi-Agentic AI </h2>
+        <h4>This is Multi agentic system, which routes to the best agent based on the user query. The architecture is as follows:</h4>
+        Make sure graph.png is in same folder or correct path -->
+        <!-- <img src="/static/graph.png" alt="Multi Agent AI design" height="300px" width="300px"/>
+        <p>If the user query is ambiguous, supervisor routes to "enhancer". It refines the query and sends it back. Supervisor then decides: 
+        - If tools required → "agentTools"  
+        - If normal reasoning → "agent" . 
+        Finally, validator checks everything before finishing or re-routing.</p>
+    </center>
+
+    <div id="chatbox"></div>
+    <input type="text" id="userInput" placeholder="Type your message..." />
+    <button id="sendBtn">Send</button>
+    <span id="loader" style="display:none;"></span> <!-- spinner placeholder -->
+
+    <!-- <script>
+        const chatbox = document.getElementById("chatbox");
+        const inputBox = document.getElementById("userInput");
+        const sendBtn = document.getElementById("sendBtn");
+        const loader = document.getElementById("loader");
+
+        function appendMessage(sender, text) {
+            const div = document.createElement("div");
+            div.className = sender === "user" ? "user-msg" : "bot-msg";
+            div.textContent = text;
+            chatbox.appendChild(div);
+            chatbox.scrollTop = chatbox.scrollHeight;
+            return div;
+        }
+
+        async function sendMessage() {
+            const user_input = inputBox.value.trim();
+            if (!user_input) {
+                alert("Please type something in the input box.");
+                return;
+            }
+
+            appendMessage("user", user_input);
+            inputBox.value = "";
+
+            // Placeholder for bot message
+            const botDiv = appendMessage("bot", "");
+            
+            // Show spinner
+            loader.innerHTML = '<div class="spinner"></div>';
+            loader.style.display = "inline-block";
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ user_input })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+                let botMessage = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    botMessage += decoder.decode(value);
+                    botDiv.textContent = botMessage; // live typing effect
+                    chatbox.scrollTop = chatbox.scrollHeight;
+                }
+            } catch (err) {
+                botDiv.textContent = "⚠️ Error fetching response.";
+            } finally {
+                // Hide spinner
+                loader.style.display = "none";
+            }
+        } -->
+
+        <!-- sendBtn.addEventListener("click", sendMessage);
+        inputBox.addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
+    </script>
+</body>
+</html> -->
